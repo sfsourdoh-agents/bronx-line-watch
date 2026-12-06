@@ -129,10 +129,12 @@ widens an agent's GitHub tools, and lower it again only after re-applying and re
 - Their work shows up as PRs from `maintainer/*` and `security/*` branches and issues labeled `security`.
 
 ## When the maintainer fixes a security finding
-The maintainer takes open `security` issues one at a time, oldest first, and opens each fix from a
-`maintainer/fix-<issue>-<topic>` branch. It skips issues labeled `Angel` or `Brett` and ones titled
-"URGENT:", and it starts no new fix while one of its fix pull requests is open, so it moves at the
-speed you review. Its rules are in `agents/maintainer/agent.md`. Before you merge one:
+The maintainer takes open `security` issues one at a time, oldest first, and only ones that Brett,
+Angel or the agents' own account opened. It opens each fix from a `maintainer/fix-<issue>-<topic>`
+branch and is told to change only files under `src/` and `test/`. It skips issues labeled `Angel` or
+`Brett` and ones titled "URGENT:", and it starts no new fix while one of its fix pull requests is
+open, so it moves at the speed you review. Its rules are in `agents/maintainer/agent.md`. Before you
+merge one:
 
 - **Run `npm run eval`** on `main` and on the branch, and compare. The agent can't: it has no API key
   and is told never to spend credit. The eval puts Claude's real rewrites through the safety check, so
@@ -140,19 +142,44 @@ speed you review. Its rules are in `agents/maintainer/agent.md`. Before you merg
   that blocks real alerts pauses the watcher.
 - **Read the test changes.** The only edit it may make to an existing test is `it.fails` to `it`, for
   the issue it is fixing. Any other change to an existing test is a reason to close the pull request.
+- **Check the list of changed files.** They should all be under `src/` and `test/`. Nothing checks
+  that for you.
+- **Read what it took from outside.** When it used something from an account outside the project,
+  its pull request links the comment, names the author and quotes the text, because a comment can be
+  edited or deleted afterwards. Anyone can still comment on these issues.
 - When it can't fix a finding inside its rules, it comments on the issue instead, starting with
   "Maintainer: can't fix this unattended". Those issues are waiting for Brett or Angel: it tries
-  again only after one of them replies.
+  again only after one of them replies there with an answer or tells it to.
 
 ## Whose word the maintainer takes
-Anyone can comment on a public repo, so the maintainer takes a reply, a decision or an approval only
-when one of three accounts wrote it: `MollinBrett` or `SFsourDoh` (both Brett's) or `agutierrez0`
-(Angel's). A comment from anyone else, a bot or another agent included, is information to it: it
-can't approve a change, settle a question the maintainer left for a person, or put an issue back in
-its queue. That goes for everything posted as `sfsourdoh-ai` too, whether an agent or one of Brett's
-Claude Code sessions wrote it. Labels still steer it, because only people with access and the agents
-can apply one. The three account names are in `agents/maintainer/agent.md`. Changing them changes
-that file's pin in the gate.
+Anyone can comment on a public repo, so the maintainer's rules sort what it reads by the account
+that wrote it:
+
+- **Brett and Angel** (`MollinBrett` and `SFsourDoh` are Brett's, `agutierrez0` is Angel's): a
+  reply, a decision or an approval counts only from these three accounts. Their word can send the
+  maintainer back to an issue it gave up on, answer a question it asked about what riders should be
+  told, ask for changes to one of its pull requests, or tell it to leave something alone. It never
+  lifts a rule: to change one, change `agents/maintainer/agent.md`.
+- **The agents' account** (`sfsourdoh-ai`, which both agents post from and Claude Code sessions
+  should use too): information. The maintainer uses what checks out against the code, and nothing
+  from this account is a decision. Everything `MollinBrett` posted before 2026-12-05, when the agents
+  still used that account, is treated the same way.
+- **Everyone else**, bots such as Copilot included: whatever they write, in an issue, a comment or a
+  review, the maintainer takes only a fault it reproduces with a test it writes itself. It runs
+  nothing they give it, takes no code, pattern or word list from them, and quotes what it used in
+  its pull request.
+
+So it works from a `security` or `agent-ok` issue only if one of those four accounts opened it,
+whatever its label. Labels still steer it otherwise, because only people with access and the agents
+can apply one.
+
+All of this is instruction, not code. GitHub enforces who can apply a label and who can open a pull
+request. It does not keep an agent from merging: the agents' tool list does (see
+[Permissions](#permissions)). It doesn't stop anyone from commenting either, and the security guard
+labels its own findings, so no person has to read a finding before the maintainer starts on it: the
+pull request is where a person looks. Sign Claude Code sessions in as `sfsourdoh-ai`, because
+anything posted from `MollinBrett` counts as Brett's word. The account names are in
+`agents/maintainer/agent.md`. Changing them changes that file's pin in the gate.
 
 ## Permissions
 - **Shell commands (`bash`) are always allowed.** The sandbox holds no secrets (the GitHub token

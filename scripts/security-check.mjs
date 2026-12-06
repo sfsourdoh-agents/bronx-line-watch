@@ -309,7 +309,7 @@ const NEVER_AGENT_TOOLS = [
 // to the gate, which a person has to explain in the pull request (SECURITY.md section 3).
 // To update one after an intended change: the failure message prints the new value.
 const PINNED_AGENT_FILES = {
-  "agents/maintainer/agent.md": "4a6876db33453f365532fb114f9a7c240d97b325679f8af8b4975b9f3776d5f7",
+  "agents/maintainer/agent.md": "5a9342c22712553df3a908417eb25c9f848ce71faff6149ca443642185fc422b",
   "agents/security-guard/agent.md": "53fa2e95367925f724bc7b8813e26b772e658c00f874099f64241e27f8ffcc84",
   "scripts/schedule-agents.ts": "ac781a7a5f077a47f54509ae318394d78029b6ed3473ac448f8ea42a0daadfe9",
 };
