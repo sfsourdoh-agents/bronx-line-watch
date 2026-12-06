@@ -146,11 +146,13 @@ speed you review. Its rules are in `agents/maintainer/agent.md`. Before you merg
 
 ## Whose word the maintainer takes
 Anyone can comment on a public repo, so the maintainer takes a reply, a decision or an approval only
-when `MollinBrett` (Brett) or `agutierrez0` (Angel) wrote it. A comment from anyone else, a bot or
-another agent included, is information to it: it can't approve a change, settle a question the
-maintainer left for a person, or put an issue back in its queue. Labels still steer it, because only
-people with access and the agents can apply one. The two account names are in
-`agents/maintainer/agent.md`. Changing them changes that file's pin in the gate.
+when one of three accounts wrote it: `MollinBrett` or `SFsourDoh` (both Brett's) or `agutierrez0`
+(Angel's). A comment from anyone else, a bot or another agent included, is information to it: it
+can't approve a change, settle a question the maintainer left for a person, or put an issue back in
+its queue. That goes for everything posted as `sfsourdoh-ai` too, whether an agent or one of Brett's
+Claude Code sessions wrote it. Labels still steer it, because only people with access and the agents
+can apply one. The three account names are in `agents/maintainer/agent.md`. Changing them changes
+that file's pin in the gate.
 
 ## Permissions
 - **Shell commands (`bash`) are always allowed.** The sandbox holds no secrets (the GitHub token
