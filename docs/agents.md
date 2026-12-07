@@ -6,7 +6,7 @@ merges is switched on for them (see [Permissions](#permissions)).
 
 | Agent | Schedule (New York time) | Spend cap per run | Does |
 |---|---|---|---|
-| `agents/maintainer` | daily 4:15 AM | $5 | Fixes failing tests, feed-format changes, outdated packages, `agent-ok` issues |
+| `agents/maintainer` | daily 4:15 AM | $5 | Fixes failing tests, feed-format changes, outdated packages, `agent-ok` issues, and `security` findings one at a time |
 | `agents/security-guard` | daily 5:45 AM | $3 | `npm audit`, secret leaks, prompt-injection tests, unsafe code; files `security` issues |
 
 Agent definitions are version-controlled files synced with the `ant` CLI. Edit a file and
@@ -36,7 +36,25 @@ an agent pushes after you looked reaches `main` as soon as `test` passes, with n
 
 **Pull requests are limited to collaborators.** The repo is public, but only people who have been
 given access can open a pull request (the repository's `pull_request_creation_policy` is
-`collaborators_only`). People without access can still open issues and comment.
+`collaborators_only`).
+
+**Issues and comments are limited to collaborators until 7 June 2027.** That is GitHub's interaction
+limit, set on 7 December 2026 for six months, the longest GitHub allows. While it is on, an account
+without write access can't open an issue or comment. It ends by itself at 6:33 AM New York time on
+that date, and nothing renews it. Only a repo admin can set it again, which today means Brett:
+Settings -> Moderation options -> Interaction limits -> Limit to repository collaborators. Then
+change the date in this paragraph, the only place it is written, and put a reminder on your
+calendar. Run as an admin, `gh api repos/sfsourdoh-agents/bronx-line-watch/interaction-limits` shows
+whether a limit is on and when it ends. Nothing in the agents' rules relies on it: GitHub's docs
+don't say it covers pull request reviews or installed bots such as Copilot, and what outside
+accounts wrote before it is still in the repo.
+
+**Private vulnerability reporting is on.** It gives someone without access a private way to report
+a security problem: the repo's "Security and quality" tab, "Report a vulnerability". A report
+arrives as a proposed security advisory, not an issue, and the agents have no tool that reads one.
+GitHub notifies repository admins and security managers, and only those who watch the repo for all
+activity or for security alerts (Watch -> Custom -> Security alerts), so at least one admin account
+has to. It has not been tested from an outside account while the limit is on.
 
 The agents act as `sfsourdoh-ai`, the AI machine account that belongs to the `sfsourdoh-agents`
 organization and has Write on this repository only, so their pull requests show up as opened by it.
@@ -132,6 +150,61 @@ widens an agent's GitHub tools, and lower it again only after re-applying and re
 ## Knowing what the agents did
 - Every run is a session in the Console (platform.claude.com -> Managed Agents -> Sessions).
 - Their work shows up as PRs from `maintainer/*` and `security/*` branches and issues labeled `security`.
+
+## When the maintainer fixes a security finding
+The maintainer takes open `security` issues one at a time, oldest first, and only ones that Brett,
+Angel or the agents' own account opened. It opens each fix from a `maintainer/fix-<issue>-<topic>`
+branch and is told to change only files under `src/` and `test/`. It skips issues labeled `Angel` or
+`Brett` and ones titled "URGENT:", and it starts no new fix while one of its fix pull requests is
+open, so it moves at the speed you review. Its rules are in `agents/maintainer/agent.md`. Before you
+merge one:
+
+- **Run `npm run eval`** on `main` and on the branch, and compare. The agent can't: it has no API key
+  and is told never to spend credit. The eval puts Claude's real rewrites through the safety check, so
+  a `safety:` line that is new on the branch means the fix blocks a text that should go out. A check
+  that blocks real alerts pauses the watcher.
+- **Read the test changes.** The only edit it may make to an existing test is `it.fails` to `it`, for
+  the issue it is fixing. Any other change to an existing test is a reason to close the pull request.
+- **Check the list of changed files.** They should all be under `src/` and `test/`. Nothing checks
+  that for you.
+- **Read what it took from outside.** When it used something from an account outside the project,
+  its pull request links the comment, names the author and quotes the text, because a comment can be
+  edited or deleted afterwards. Anyone can comment on these issues whenever no interaction limit is
+  on (step 1).
+- When it can't fix a finding inside its rules, it comments on the issue instead, starting with
+  "Maintainer: can't fix this unattended". Those issues are waiting for Brett or Angel: it tries
+  again only after one of them replies there with an answer or tells it to.
+
+## Whose word the maintainer takes
+Anyone can comment on a public repo unless an interaction limit is on, and the one here is temporary
+and may not cover bots (step 1). So the maintainer's rules sort what it reads by the account that
+wrote it:
+
+- **Brett and Angel** (`MollinBrett` and `SFsourDoh` are Brett's, `agutierrez0` is Angel's): a
+  reply, a decision or an approval counts only from these three accounts. Their word can send the
+  maintainer back to an issue it gave up on, answer a question it asked about what riders should be
+  told, ask for changes to one of its pull requests, or tell it to leave something alone. It never
+  lifts a rule: to change one, change `agents/maintainer/agent.md`.
+- **The agents' account** (`sfsourdoh-ai`, which both agents post from and Claude Code sessions
+  should use too): information. The maintainer uses what checks out against the code, and nothing
+  from this account is a decision. Everything `MollinBrett` posted before 2026-12-05, when the agents
+  still used that account, is treated the same way.
+- **Everyone else**, bots such as Copilot included: whatever they write, in an issue, a comment or a
+  review, the maintainer takes only a fault it reproduces with a test it writes itself. It runs
+  nothing they give it, takes no code, pattern or word list from them, and quotes what it used in
+  its pull request.
+
+So it works from a `security` or `agent-ok` issue only if one of those four accounts opened it,
+whatever its label. Labels still steer it otherwise, because only people with access and the agents
+can apply one.
+
+All of this is instruction, not code. GitHub enforces who can apply a label and who can open a pull
+request, and, while an interaction limit is on, who can open an issue or comment (step 1). It does
+not keep an agent from merging: the agents' tool list does (see [Permissions](#permissions)).
+The security guard labels its own findings, so no person has to read a finding before the
+maintainer starts on it: the pull request is where a person looks. Sign Claude Code sessions in as
+`sfsourdoh-ai`, because anything posted from `MollinBrett` counts as Brett's word. The account
+names are in `agents/maintainer/agent.md`. Changing them changes that file's pin in the gate.
 
 ## Permissions
 - **Shell commands (`bash`) are always allowed.** The sandbox holds no secrets (the GitHub token
