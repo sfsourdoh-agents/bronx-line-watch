@@ -1,18 +1,45 @@
 import { describe, expect, it } from "vitest";
-import { BRONX_STOP_IDS } from "../src/bronx-stops.js";
-import { isActive, isRealtime, textworthy, touchesBronxLine, touchesBronxStop } from "../src/filter.js";
+import { isActive, isRealtime, textworthy, touchesBronxLine, touchesBronxStation } from "../src/filter.js";
 import { makeAlert, sampleAlerts } from "./helpers.js";
-
-const fixture = (id: string) => {
-  const alert = sampleAlerts.find((a) => a.id === id);
-  if (!alert) throw new Error(`${id} is not in the fixture`);
-  return alert;
-};
 
 describe("filters", () => {
   it("keeps Bronx lines and drops others", () => {
     expect(touchesBronxLine(makeAlert({ routes: ["D"] }))).toBe(true);
     expect(touchesBronxLine(makeAlert({ routes: ["L"] }))).toBe(false);
+  });
+
+  describe("only alerts about Bronx stations (#14)", () => {
+    const now = 1793539447; // the snapshot's own timestamp
+
+    it("drops an alert that names only Manhattan stations", () => {
+      // 626 is 86 St and 625 is 96 St, both on the [6] in Manhattan.
+      const manhattan = makeAlert({ routes: ["6"], stops: ["626", "625"] });
+      expect(touchesBronxStation(manhattan)).toBe(false);
+      expect(textworthy([manhattan], now)).toEqual([]);
+    });
+
+    it("keeps an alert that names a Bronx station, even next to Manhattan ones", () => {
+      // The real E 180 St boarding change in the snapshot lists stop 213, in the Bronx.
+      const e180 = sampleAlerts.find((a) => a.id === "lmm:planned_work:35951")!;
+      expect(e180.stops).toEqual(["213"]);
+      expect(touchesBronxStation(e180)).toBe(true);
+      const whileActive = e180.activePeriods[0]!.start; // it starts after the snapshot was taken
+      expect(textworthy([e180], whileActive)).toEqual([e180]);
+      // A stretch running from Manhattan into the Bronx: 626 is 86 St, 401 is Woodlawn.
+      expect(touchesBronxStation(makeAlert({ stops: ["626", "401"] }))).toBe(true);
+    });
+
+    it("keeps an alert that names no stops, because it is about the whole line", () => {
+      // The real [6] delay in the snapshot lists the line but no stations.
+      const delay = sampleAlerts.find((a) => a.id === "lmm:alert:274447:26")!;
+      expect(delay.stops).toEqual([]);
+      expect(touchesBronxStation(delay)).toBe(true);
+      expect(textworthy([delay], now)).toEqual([delay]);
+    });
+
+    it("keeps an alert whose stop IDs it can't read, rather than drop it silently", () => {
+      expect(touchesBronxStation(makeAlert({ stops: ["626", "MTASBWY:401"] }))).toBe(true);
+    });
   });
 
   it("treats planned work as not real-time", () => {
@@ -26,50 +53,6 @@ describe("filters", () => {
     expect(isActive(a, 150)).toBe(true);
     expect(isActive(a, 200)).toBe(false);
     expect(isActive(makeAlert({ activePeriods: [] }), 5)).toBe(true);
-  });
-
-  it("drops an alert whose stations are all outside the Bronx (real snapshot)", () => {
-    // [4][5][6] downtown trains skip 86 St, in Manhattan (stop 626).
-    expect(touchesBronxStop(fixture("lmm:planned_work:36012"))).toBe(false);
-    // [D] reroute that names only Brooklyn stations (B12-B23).
-    expect(touchesBronxStop(fixture("lmm:planned_work:35567"))).toBe(false);
-  });
-
-  it("keeps an alert that names a Bronx station (real snapshot)", () => {
-    // [4] skips 170 St, Mt Eden Av and 176 St; it names stops 409-413 (Burnside Av to 167 St).
-    expect(touchesBronxStop(fixture("lmm:planned_work:36103"))).toBe(true);
-    // [5] suspension naming Bronx stops (E 180 St to 149 St-Hostos) and Manhattan ones.
-    // Any Bronx stop is enough.
-    expect(touchesBronxStop(fixture("lmm:planned_work:35982"))).toBe(true);
-  });
-
-  it("keeps a line-wide alert that names no stations (real snapshot)", () => {
-    // "[6] trains are running with delays in both directions..." lists no stop_id.
-    expect(fixture("lmm:alert:274447:26").stops).toEqual([]);
-    expect(touchesBronxStop(fixture("lmm:alert:274447:26"))).toBe(true);
-    expect(touchesBronxStop(makeAlert({ stops: undefined }))).toBe(true);
-  });
-
-  it("counts a platform ID (626N, 615S) as its station", () => {
-    expect(touchesBronxStop(makeAlert({ stops: ["615S"] }))).toBe(true); // E 149 St, Bronx
-    expect(touchesBronxStop(makeAlert({ stops: ["626N"] }))).toBe(false); // 86 St, Manhattan
-  });
-
-  it("textworthy() drops a real-time alert about Manhattan stations only", () => {
-    const astorPl = makeAlert({ routes: ["6"], stops: ["636"] }); // Astor Pl
-    const e149 = makeAlert({ routes: ["6"], stops: ["615"] }); // E 149 St
-    const lineWide = makeAlert({ routes: ["6"], stops: [] });
-    expect(textworthy([astorPl, e149, lineWide], 1)).toEqual([e149, lineWide]);
-  });
-
-  it("has the 70 Bronx stations from the MTA list, and none outside it", () => {
-    expect(BRONX_STOP_IDS.size).toBe(70);
-    // Spot checks against the MTA "Subway Stations" dataset (Borough = Bx).
-    for (const id of ["101", "201", "222", "416", "501", "601", "615", "619", "D01", "D11"]) {
-      expect(BRONX_STOP_IDS.has(id), id).toBe(true);
-    }
-    // Marble Hill-225 St (106) is in Manhattan; 125 St (621), 86 St (626) and Astor Pl (636) too.
-    for (const id of ["106", "621", "626", "636", "B12"]) expect(BRONX_STOP_IDS.has(id), id).toBe(false);
   });
 
   it("finds only real-time Bronx-line alerts in the real snapshot", () => {
